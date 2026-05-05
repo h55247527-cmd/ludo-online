@@ -29,7 +29,10 @@ jobs:
         run: ruff check .
 
       - name: Type check (mypy)
-        run: mypy ludo_rules server
+        run: mypy ludo_rules server client
 
       - name: Run tests
-        run: pytest --cov=ludo_rules --cov=server --cov-report=term-missing
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: pytest --cov=ludo_rules --cov=server --cov=client --cov-report=term-missing
