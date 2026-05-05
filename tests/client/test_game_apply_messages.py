@@ -96,7 +96,18 @@ def test_apply_chat_appends_to_log() -> None:
     g = ClientGame()
     for i in range(10):
         g.apply_message({"type": "chat", "sender": "red", "sender_name": "A", "text": f"hi-{i}"})
-    assert len(g.chat_log) == 8  # capped to 8
+    assert len(g.chat_log) == 10
+    assert g.chat_log[0] == ("A", "hi-0")
+    assert g.chat_log[-1] == ("A", "hi-9")
+
+
+def test_apply_chat_capped_at_200() -> None:
+    g = ClientGame()
+    for i in range(250):
+        g.apply_message({"type": "chat", "sender": "red", "sender_name": "A", "text": f"hi-{i}"})
+    assert len(g.chat_log) == 200
+    assert g.chat_log[0] == ("A", "hi-50")
+    assert g.chat_log[-1] == ("A", "hi-249")
 
 
 def test_apply_error_records_error() -> None:
