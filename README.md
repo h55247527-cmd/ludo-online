@@ -35,8 +35,34 @@ ludo-online/
 └── .github/workflows/ # CI: ruff + mypy + pytest on Python 3.11 & 3.12
 ```
 
-The server (`server/`) and pygame client (`client/`) are scaffolded in
-follow-up PRs and depend on this rules engine package.
+The pygame client (`client/`) is scaffolded in a follow-up PR and depends
+on this rules engine package and the websocket protocol below.
+
+## Server
+
+The `server/` package is a FastAPI + WebSocket app that serves authoritative
+games. Each player connects to `/ws`, joins a room (or creates one with a
+random 6-char join code), and exchanges JSON messages with the server. AI
+fillers automatically take the seats of disconnected or absent humans.
+
+```bash
+pip install -e ".[server]"
+uvicorn server.app:app --reload --port 8000
+# Then:
+#   GET  http://localhost:8000/health  → {"status": "ok"}
+#   GET  http://localhost:8000/rooms   → list of active rooms
+#   WS   ws://localhost:8000/ws        → game protocol
+```
+
+### Wire protocol (summary)
+
+Client → Server: `join`, `leave`, `roll_dice`, `move`, `chat`, `ping`.
+
+Server → Client: `joined`, `room_state`, `dice_rolled`, `move_applied`,
+`turn_changed`, `game_over`, `chat`, `error`, `pong`.
+
+See `server/protocol.py` for the pydantic schemas and `tests/server/` for
+end-to-end examples.
 
 ## Quick start
 
