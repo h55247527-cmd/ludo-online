@@ -30,13 +30,24 @@ ludo-online/
 │   ├── engine.py      # The authoritative rules engine
 │   ├── ai.py          # Greedy AI for filling empty seats
 │   └── modes/         # Mode-specific rule strategies
-├── tests/             # pytest suite for the rules engine
+├── server/            # FastAPI + WebSocket authoritative game server
+│   ├── protocol.py    # pydantic message schemas
+│   ├── room.py        # one room == one GameState + connected senders
+│   ├── manager.py     # room lookup, join codes, matchmaking
+│   └── app.py         # FastAPI app (/health, /rooms, /ws)
+├── client/            # pygame desktop client
+│   ├── geometry.py    # board → grid → pixel coordinate math
+│   ├── render.py      # board / token / dice drawing
+│   ├── network.py     # async WebSocket client on a background thread
+│   ├── state.py       # rehydrate JSON payloads back into engine objects
+│   └── game.py        # main pygame loop
+├── tests/             # pytest suite (rules + server + client)
 ├── pyproject.toml
 └── .github/workflows/ # CI: ruff + mypy + pytest on Python 3.11 & 3.12
 ```
 
-The pygame client (`client/`) is scaffolded in a follow-up PR and depends
-on this rules engine package and the websocket protocol below.
+The pygame client (`client/`) is in `client/` and depends on this rules
+engine package and the websocket protocol below.
 
 ## Server
 
@@ -63,6 +74,31 @@ Server → Client: `joined`, `room_state`, `dice_rolled`, `move_applied`,
 
 See `server/protocol.py` for the pydantic schemas and `tests/server/` for
 end-to-end examples.
+
+## Client
+
+The `client/` package is a pygame desktop client that connects to the
+server over WebSocket. The server is authoritative — the client only
+renders state pushed by the server and dispatches the user's clicks
+back as `roll_dice` / `move` messages.
+
+```bash
+pip install -e ".[client]"
+# In one terminal:
+uvicorn server.app:app --port 8000
+# In another:
+python -m client --server ws://localhost:8000/ws --name Hashir --setup 1v1 --mode classic
+```
+
+CLI flags:
+
+```
+--server   ws URL of the server      (default: ws://localhost:8000/ws)
+--name     display name              (default: Player)
+--setup    1v1 | 2v2 | 4ffa          (default: 4ffa)
+--mode     classic | quick | magic | master | six_roll  (default: classic)
+--room     join an existing room code (default: matchmaking)
+```
 
 ## Quick start
 
